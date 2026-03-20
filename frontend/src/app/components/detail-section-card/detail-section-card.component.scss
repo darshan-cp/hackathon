@@ -1,0 +1,95 @@
+.detail-section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card, 14px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+:root[data-theme='dark'] .detail-section {
+  box-shadow: none;
+}
+
+.detail-section--accent {
+  border-color: var(--color-accent-glow);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 1px var(--color-accent-muted);
+}
+
+:root[data-theme='dark'] .detail-section--accent {
+  box-shadow: 0 0 0 1px var(--color-accent-muted);
+}
+
+/* Light blue / tinted header bar (matches CallIQ detail mock) */
+.detail-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--color-accent-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.detail-section--accent .detail-section__header {
+  background: var(--color-accent-soft);
+  border-bottom-color: var(--color-accent-glow);
+}
+
+.detail-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.detail-section__badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.detail-section__badge--low {
+  color: var(--color-error-fg);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(127, 29, 29, 0.12);
+  box-shadow: none;
+}
+
+.detail-section__badge--mid {
+  color: var(--color-warn-fg);
+  border: 1px solid var(--color-warn-border);
+  background: var(--color-warn-bg);
+  box-shadow: none;
+}
+
+.detail-section__badge--high {
+  color: var(--color-success-fg);
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-bg);
+  box-shadow: none;
+}
+
+.detail-section__body {
+  padding: 1.25rem 1.35rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 480px) {
+  .detail-section__body {
+    padding: 1rem 1rem;
+  }
+
+  .detail-section__header {
+    padding: 0.75rem 1rem;
+  }
+}

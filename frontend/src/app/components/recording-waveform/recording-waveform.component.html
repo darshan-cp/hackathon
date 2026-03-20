@@ -1,0 +1,134 @@
+<div class="rw">
+  <div class="rw__block rw__block--wave">
+    <div class="rw__head">
+      <span class="rw__title">Loudness</span>
+      <span class="rw__hint"
+        >Bar height follows volume along the call. Gaps are silence or very quiet audio.</span
+      >
+    </div>
+    <p *ngIf="waveLoading" class="rw__status">Drawing waveform…</p>
+    <p *ngIf="waveError" class="rw__err" role="alert">{{ waveError }}</p>
+    <div
+      *ngIf="audioUrl && !waveError"
+      #waveWrap
+      class="rw__wave-wrap"
+      [class.rw__wave-wrap--loading]="waveLoading"
+      (click)="onWaveTrackClick($event)"
+    >
+      <canvas
+        *ngIf="waveformReady"
+        #waveCanvas
+        class="rw__canvas"
+      ></canvas>
+      <ng-container *ngIf="waveformReady">
+        <div
+          class="rw__unplayed"
+          [style.left.%]="playheadPercent"
+          [style.width.%]="100 - playheadPercent"
+          aria-hidden="true"
+        ></div>
+        <div class="rw__playhead" [style.left.%]="playheadPercent"></div>
+      </ng-container>
+    </div>
+    <div *ngIf="timeTickMarks.length" class="rw__ticks" aria-hidden="true">
+      <span
+        *ngFor="let tk of timeTickMarks"
+        class="rw__tick"
+        [style.left.%]="tk.pct"
+        >{{ tk.label }}</span
+      >
+    </div>
+  </div>
+
+  <div class="rw__block" *ngIf="speakerBlocks.length">
+    <div class="rw__head">
+      <span class="rw__title">Who spoke when</span>
+      <span class="rw__hint"
+        >Each segment shows that turn’s audio shape when loaded. Hover for text and words/min.</span
+      >
+    </div>
+    <div class="rw__lanes">
+      <div class="rw__lane">
+        <span class="rw__lane-label rw__lane-label--agent">{{ agentLaneLabel }}</span>
+        <div class="rw__lane-track" (click)="onSeekClick($event)">
+          <div
+            *ngFor="let b of blocksForLane('agent')"
+            class="rw__turn rw__turn--agent"
+            [ngStyle]="blockStyle(b)"
+            [attr.title]="blockTitle(b)"
+          >
+            <svg
+              class="rw__turn-svg"
+              preserveAspectRatio="none"
+              viewBox="0 0 100 32"
+              aria-hidden="true"
+            >
+              <path class="rw__turn-path rw__turn-path--agent" [attr.d]="turnWavePath(b)"></path>
+            </svg>
+          </div>
+          <div class="rw__playline" [style.left.%]="playheadPercent"></div>
+        </div>
+      </div>
+      <div class="rw__lane">
+        <span class="rw__lane-label rw__lane-label--customer">{{
+          customerLaneLabel
+        }}</span>
+        <div class="rw__lane-track" (click)="onSeekClick($event)">
+          <div
+            *ngFor="let b of blocksForLane('customer')"
+            class="rw__turn rw__turn--customer"
+            [ngStyle]="blockStyle(b)"
+            [attr.title]="blockTitle(b)"
+          >
+            <svg
+              class="rw__turn-svg"
+              preserveAspectRatio="none"
+              viewBox="0 0 100 32"
+              aria-hidden="true"
+            >
+              <path
+                class="rw__turn-path rw__turn-path--customer"
+                [attr.d]="turnWavePath(b)"
+              ></path>
+            </svg>
+          </div>
+          <div class="rw__playline" [style.left.%]="playheadPercent"></div>
+        </div>
+      </div>
+      <div class="rw__lane" *ngIf="hasUnknownBlocks">
+        <span class="rw__lane-label rw__lane-label--unk">Unlabeled</span>
+        <div class="rw__lane-track" (click)="onSeekClick($event)">
+          <div
+            *ngFor="let b of blocksForLane('unknown')"
+            class="rw__turn rw__turn--unknown"
+            [ngStyle]="blockStyle(b)"
+            [attr.title]="blockTitle(b)"
+          >
+            <svg
+              class="rw__turn-svg"
+              preserveAspectRatio="none"
+              viewBox="0 0 100 32"
+              aria-hidden="true"
+            >
+              <path
+                class="rw__turn-path rw__turn-path--unknown"
+                [attr.d]="turnWavePath(b)"
+              ></path>
+            </svg>
+          </div>
+          <div class="rw__playline" [style.left.%]="playheadPercent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p *ngIf="!speakerBlocks.length && !waveLoading && !waveError" class="rw__note">
+    <ng-container *ngIf="segments?.length === 0; else noSegData"
+      >Analysis has no timestamped turns yet. Refresh analysis or wait for processing.</ng-container
+    >
+    <ng-template #noSegData
+      >Open <strong>Transcript</strong> after analysis finishes — speaker lanes and tempo hints use
+      timestamped segments from AI.</ng-template
+    >
+  </p>
+</div>

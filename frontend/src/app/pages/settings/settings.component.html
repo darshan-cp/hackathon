@@ -1,0 +1,55 @@
+<article class="settings">
+  <header class="settings__header">
+    <h1 class="settings__title">Settings</h1>
+    <p class="settings__subtitle">Appearance and preferences</p>
+  </header>
+
+  <section class="settings__card" aria-labelledby="appearance-heading">
+    <h2 id="appearance-heading" class="settings__section-title">Appearance</h2>
+    <p class="settings__hint">Use dark mode for a calmer UI in low light.</p>
+
+    <div class="settings__theme-row">
+      <div class="settings__theme-label" id="settings-dark-mode-label">
+        <svg
+          class="settings__moon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <span>Dark mode</span>
+      </div>
+      <button
+        type="button"
+        class="theme-switch"
+        [class.theme-switch--on]="theme.theme === 'dark'"
+        role="switch"
+        [attr.aria-checked]="theme.theme === 'dark'"
+        aria-labelledby="settings-dark-mode-label"
+        (click)="toggleDarkMode()"
+      >
+        <span class="theme-switch__track">
+          <span class="theme-switch__knob">
+            <svg
+              class="theme-switch__knob-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+        </span>
+      </button>
+    </div>
+  </section>
+</article>

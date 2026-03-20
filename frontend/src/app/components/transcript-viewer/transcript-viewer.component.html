@@ -1,0 +1,238 @@
+<div class="transcript-viewer">
+  <div class="transcript-viewer__tabs" role="tablist">
+    <button
+      type="button"
+      class="transcript-viewer__tab"
+      [class.transcript-viewer__tab--active]="activeTab === 'notes'"
+      role="tab"
+      [attr.aria-selected]="activeTab === 'notes'"
+      (click)="setTab('notes')"
+    >
+      Notes
+    </button>
+    <button
+      type="button"
+      class="transcript-viewer__tab"
+      [class.transcript-viewer__tab--active]="activeTab === 'transcript'"
+      role="tab"
+      [attr.aria-selected]="activeTab === 'transcript'"
+      (click)="setTab('transcript')"
+    >
+      Transcript
+    </button>
+  </div>
+
+  <div
+    *ngIf="activeTab === 'notes'"
+    class="transcript-viewer__panel"
+    role="tabpanel"
+  >
+    <p *ngIf="!notes?.trim()" class="transcript-viewer__empty-notes">
+      No notes yet. Run analysis or add a summary to see content here.
+    </p>
+    <p *ngIf="notes?.trim()" class="transcript-viewer__notes-body">{{ notes }}</p>
+  </div>
+
+  <div
+    *ngIf="activeTab === 'transcript'"
+    class="transcript-viewer__panel"
+    role="tabpanel"
+  >
+    <div class="transcript-viewer__toolbar">
+      <button
+        type="button"
+        class="transcript-viewer__download"
+        (click)="downloadTranscript()"
+        [disabled]="!transcript?.trim() && !turns.length"
+      >
+        <span class="transcript-viewer__download-icon" aria-hidden="true">↓</span>
+        Download
+      </button>
+      <label class="transcript-viewer__search">
+        <span class="transcript-viewer__search-icon" aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          placeholder="Search transcript"
+          autocomplete="off"
+        />
+      </label>
+    </div>
+
+    <div class="transcript-viewer__toolbar-row2">
+      <div
+        class="transcript-viewer__layout-toggle"
+        role="group"
+        aria-label="Transcript layout"
+      >
+        <button
+          type="button"
+          class="transcript-viewer__layout-btn"
+          [class.transcript-viewer__layout-btn--active]="transcriptLayout === 'chat'"
+          (click)="setLayout('chat')"
+        >
+          Chat
+        </button>
+        <button
+          type="button"
+          class="transcript-viewer__layout-btn"
+          [class.transcript-viewer__layout-btn--active]="transcriptLayout === 'table'"
+          (click)="setLayout('table')"
+        >
+          Table
+        </button>
+      </div>
+      <label class="transcript-viewer__speaker-filter">
+        <span class="transcript-viewer__speaker-filter-label">Speaker</span>
+        <select
+          class="transcript-viewer__select"
+          [(ngModel)]="speakerFilter"
+        >
+          <option value="all">All</option>
+          <option value="agent">Agent</option>
+          <option value="customer">Customer</option>
+          <option value="unknown">Other</option>
+        </select>
+      </label>
+    </div>
+
+    <p class="transcript-viewer__disclaimer">
+      <span class="transcript-viewer__info" aria-hidden="true">ⓘ</span>
+      AI-generated content may be incorrect
+      <span *ngIf="hasAnalyzedSegments" class="transcript-viewer__disclaimer-extra">
+        · Times and speakers from analysis.
+      </span>
+      <span *ngIf="hasEstimatedTurns && !hasAnalyzedSegments" class="transcript-viewer__disclaimer-extra">
+        · Long transcripts are split into alternating turns with estimated times (not true diarization). Re-run analysis for model-segmented lines.
+      </span>
+    </p>
+
+    <!-- Chat layout (VAPI-style threaded) -->
+    <div
+      *ngIf="transcriptLayout === 'chat'"
+      class="transcript-viewer__feed transcript-viewer__feed--chat"
+    >
+      <p *ngIf="!turns.length" class="transcript-viewer__empty">
+        No transcript yet.
+      </p>
+      <article
+        *ngFor="let t of filteredTurns"
+        class="transcript-viewer__msg"
+        [ngClass]="rowClass(t.speakerKind)"
+      >
+        <div
+          class="transcript-viewer__avatar"
+          [ngClass]="avatarClass(t.speakerKind)"
+          [attr.aria-hidden]="true"
+        >
+          {{ initials(t.displayName) }}
+        </div>
+        <div class="transcript-viewer__msg-body">
+          <span
+            class="transcript-viewer__speaker-label"
+            [ngClass]="labelClass(t.speakerKind)"
+            >{{ t.displayName }}</span
+          >
+          <div class="transcript-viewer__bubble">
+            <p class="transcript-viewer__text">{{ t.body }}</p>
+          </div>
+          <div class="transcript-viewer__msg-meta">
+            <button
+              *ngIf="isSeekable(t)"
+              type="button"
+              class="transcript-viewer__time-link"
+              (click)="onSeekClick(t)"
+              title="Play from this point in the recording"
+            >
+              {{ displaySingleTime(t) }}
+            </button>
+            <span *ngIf="!isSeekable(t)" class="transcript-viewer__clock">{{
+              displaySingleTime(t)
+            }}</span>
+          </div>
+        </div>
+      </article>
+      <p
+        *ngIf="turns.length && !filteredTurns.length"
+        class="transcript-viewer__empty"
+      >
+        No matches — try another search or speaker filter.
+      </p>
+    </div>
+
+    <!-- Table layout (log-style) -->
+    <div
+      *ngIf="transcriptLayout === 'table'"
+      class="transcript-viewer__feed transcript-viewer__feed--table"
+    >
+      <p *ngIf="!turns.length" class="transcript-viewer__empty">
+        No transcript yet.
+      </p>
+      <div *ngIf="turns.length" class="transcript-viewer__table-wrap">
+        <table class="transcript-viewer__table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Speaker</th>
+              <th scope="col">Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of filteredTurns">
+              <td class="transcript-viewer__td-time">
+                <button
+                  *ngIf="isSeekable(t)"
+                  type="button"
+                  class="transcript-viewer__time-link transcript-viewer__time-link--table"
+                  (click)="onSeekClick(t)"
+                  title="Play from this point in the recording"
+                >
+                  <code>{{ displaySingleTime(t) }}</code>
+                </button>
+                <code *ngIf="!isSeekable(t)" class="transcript-viewer__time-static">{{
+                  displaySingleTime(t)
+                }}</code>
+              </td>
+              <td class="transcript-viewer__td-speaker">
+                <span
+                  class="transcript-viewer__badge"
+                  [ngClass]="badgeClass(t.speakerKind)"
+                  >{{ t.displayName }}</span
+                >
+              </td>
+              <td class="transcript-viewer__td-msg">{{ t.body }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p
+        *ngIf="turns.length && !filteredTurns.length"
+        class="transcript-viewer__empty"
+      >
+        No matches — try another search or speaker filter.
+      </p>
+    </div>
+
+    <footer class="transcript-viewer__feedback">
+      <span>Is this transcript useful?</span>
+      <button
+        type="button"
+        class="transcript-viewer__thumb"
+        [class.transcript-viewer__thumb--on]="feedback === 'up'"
+        (click)="setFeedback('up')"
+        aria-label="Thumbs up"
+      >
+        👍
+      </button>
+      <button
+        type="button"
+        class="transcript-viewer__thumb"
+        [class.transcript-viewer__thumb--on]="feedback === 'down'"
+        (click)="setFeedback('down')"
+        aria-label="Thumbs down"
+      >
+        👎
+      </button>
+    </footer>
+  </div>
+</div>

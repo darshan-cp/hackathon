@@ -1,0 +1,20 @@
+<section
+  class="detail-section"
+  [class.detail-section--accent]="accent"
+  [attr.aria-labelledby]="titleId"
+>
+  <header class="detail-section__header">
+    <h2 class="detail-section__title" [id]="titleId">{{ title }}</h2>
+    <span
+      *ngIf="badge"
+      class="detail-section__badge"
+      [class.detail-section__badge--low]="badgeTone === 'low'"
+      [class.detail-section__badge--mid]="badgeTone === 'mid'"
+      [class.detail-section__badge--high]="badgeTone === 'high'"
+      >{{ badge }}</span
+    >
+  </header>
+  <div class="detail-section__body">
+    <ng-content></ng-content>
+  </div>
+</section>

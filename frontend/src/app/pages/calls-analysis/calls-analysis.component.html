@@ -1,0 +1,199 @@
+<article class="calls">
+  <header class="calls__header">
+    <div>
+      <h1 class="calls__title">Call Analysis</h1>
+      <p class="calls__subtitle">
+        Review and analyze your team&apos;s sales conversations
+      </p>
+    </div>
+    <div class="calls__toolbar">
+      <label class="calls__search" aria-label="Search calls">
+        <svg class="calls__search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Search calls…"
+          class="calls__search-input"
+        />
+      </label>
+    </div>
+  </header>
+
+  <p *ngIf="error" class="calls__error" role="alert">{{ error }}</p>
+
+  <div *ngIf="loading && !calls.length" class="calls__empty">Loading calls…</div>
+
+  <div
+    *ngIf="!loading && !error && total === 0 && !searchQuery.trim()"
+    class="calls__empty calls__empty--muted"
+  >
+    No calls yet. Upload a recording from the sidebar to get started.
+  </div>
+
+  <div
+    *ngIf="!loading && !error && total === 0 && searchQuery.trim()"
+    class="calls__empty calls__empty--muted"
+  >
+    No calls match &ldquo;{{ searchQuery }}&rdquo;.
+  </div>
+
+  <div
+    *ngIf="total > 0"
+    class="calls__table-wrap"
+    [class.calls__table-wrap--loading]="loading && calls.length"
+  >
+    <table class="calls__table">
+      <thead>
+        <tr>
+          <th scope="col">Call</th>
+          <th scope="col">Date</th>
+          <th scope="col">Duration</th>
+          <th scope="col">Score</th>
+          <th scope="col">Sentiment</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="calls__col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of calls">
+          <td>
+            <div class="calls__call-title">{{ callTitle(c) }}</div>
+            <div *ngIf="showSecondaryFileLine(c)" class="calls__call-file">{{ fileLabel(c) }}</div>
+          </td>
+          <td class="calls__nowrap">{{ c.createdAt | date : 'medium' }}</td>
+          <td class="calls__nowrap">
+            {{ c.duration != null ? (c.duration | number : '1.0-0') + 's' : '—' }}
+          </td>
+          <td class="calls__nowrap calls__cell-metric">
+            <span *ngIf="scoreLabel(c) === '—'" class="calls__metric-empty">—</span>
+            <span
+              *ngIf="scoreLabel(c) !== '—'"
+              class="calls__metric-pill"
+              [class.calls__metric-pill--low]="scoreTone(c) === 'low'"
+              [class.calls__metric-pill--mid]="scoreTone(c) === 'mid'"
+              [class.calls__metric-pill--high]="scoreTone(c) === 'high'"
+              title="Quality score (0–10)"
+              >{{ scoreLabel(c) }}</span
+            >
+          </td>
+          <td class="calls__cell-sentiment">
+            <span *ngIf="sentimentLabel(c) === '—'" class="calls__metric-empty">—</span>
+            <span
+              *ngIf="sentimentLabel(c) !== '—'"
+              class="calls__metric-pill calls__metric-pill--sentiment"
+              [class.calls__metric-pill--low]="sentimentCellTone(c) === 'low'"
+              [class.calls__metric-pill--mid]="sentimentCellTone(c) === 'mid'"
+              [class.calls__metric-pill--high]="sentimentCellTone(c) === 'high'"
+              [attr.title]="sentimentLabel(c)"
+              >{{ sentimentLabel(c) }}</span
+            >
+          </td>
+          <td>
+            <span class="calls__badge" [ngClass]="statusClass(c.status)">
+              {{ c.status }}
+            </span>
+          </td>
+          <td class="calls__col-actions">
+            <div class="calls__actions">
+              <a [routerLink]="['/calls', c.id]" class="calls__view">View</a>
+              <button
+                type="button"
+                class="calls__delete"
+                aria-label="Delete call"
+                [attr.aria-busy]="deletingId === c.id"
+                [disabled]="deletingId === c.id"
+                (click)="openDeleteConfirm(c, $event)"
+              >
+                <svg
+                  class="calls__delete-icon"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <line x1="10" x2="10" y1="11" y2="17" />
+                  <line x1="14" x2="14" y1="11" y2="17" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <footer *ngIf="total > 0" class="calls__pagination">
+      <div class="calls__pagination-size">
+        <label for="calls-page-size">Rows per page</label>
+        <select
+          id="calls-page-size"
+          class="calls__pagination-select"
+          [ngModel]="pageSize"
+          (ngModelChange)="onPageSizeChange($event)"
+        >
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
+      <p class="calls__pagination-stats">
+        {{ pageRangeStart }}–{{ pageRangeEnd }} of {{ total }}
+      </p>
+      <div class="calls__pagination-nav">
+        <button
+          type="button"
+          class="calls__pagination-btn"
+          (click)="goPrev()"
+          [disabled]="page <= 1 || loading"
+        >
+          Previous
+        </button>
+        <span class="calls__pagination-page">Page {{ pageForDisplay }} of {{ totalPages || 1 }}</span>
+        <button
+          type="button"
+          class="calls__pagination-btn"
+          (click)="goNext()"
+          [disabled]="page >= totalPages || loading"
+        >
+          Next
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <div
+    *ngIf="deleteConfirmCall as dc"
+    class="calls__dialog-backdrop"
+    role="presentation"
+    (click)="cancelDeleteConfirm()"
+  >
+    <div
+      class="calls__dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="calls-delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="calls-delete-title" class="calls__dialog-title">Delete call?</h2>
+      <p class="calls__dialog-body">{{ deleteConfirmMessage(dc) }}</p>
+      <div class="calls__dialog-actions">
+        <button type="button" class="calls__dialog-btn calls__dialog-btn--secondary" (click)="cancelDeleteConfirm()">
+          Cancel
+        </button>
+        <button type="button" class="calls__dialog-btn calls__dialog-btn--danger" (click)="confirmDelete()">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</article>

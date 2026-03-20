@@ -1,0 +1,15 @@
+<section class="chart-card" [attr.aria-label]="title">
+  <header class="chart-card__header">
+    <h2 class="chart-card__title">{{ title }}</h2>
+  </header>
+
+  <p *ngIf="loading" class="chart-card__state" aria-busy="true">Loading chart…</p>
+
+  <p *ngIf="!loading && !hasData" class="chart-card__state">
+    No sentiment data for this period.
+  </p>
+
+  <div *ngIf="!loading && hasData" class="chart-card__canvas">
+    <canvas #canvas></canvas>
+  </div>
+</section>

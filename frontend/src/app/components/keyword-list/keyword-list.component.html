@@ -1,0 +1,19 @@
+<section class="keyword-list" [attr.aria-label]="title">
+  <header class="keyword-list__header">
+    <h2 class="keyword-list__title">{{ title }}</h2>
+  </header>
+
+  <p *ngIf="loading" class="keyword-list__state" aria-busy="true">Loading…</p>
+
+  <p *ngIf="!loading && sortedItems.length === 0" class="keyword-list__state">
+    {{ emptyMessage }}
+  </p>
+
+  <ol *ngIf="!loading && sortedItems.length > 0" class="keyword-list__items">
+    <li *ngFor="let row of sortedItems; let i = index" class="keyword-list__row">
+      <span class="keyword-list__rank">{{ i + 1 }}</span>
+      <span class="keyword-list__keyword">{{ row.keyword }}</span>
+      <span class="keyword-list__count">{{ row.count }}</span>
+    </li>
+  </ol>
+</section>

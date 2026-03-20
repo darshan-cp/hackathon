@@ -1,0 +1,46 @@
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  box-sizing: border-box;
+  padding: var(--pad-card, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card, 14px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.chart-card__header {
+  margin-bottom: 1.25rem;
+}
+
+.chart-card__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.chart-card__state {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.chart-card__canvas {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+}
+
+@media (max-width: 520px) {
+  .chart-card {
+    min-height: 300px;
+    padding: 1.1rem 1rem;
+  }
+
+  .chart-card__canvas {
+    min-height: 200px;
+  }
+}

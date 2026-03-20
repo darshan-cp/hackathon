@@ -1,0 +1,98 @@
+<div class="auth-split">
+  <aside class="auth-split__aside">
+    <app-auth-marketing></app-auth-marketing>
+  </aside>
+
+  <div class="auth-split__panel">
+    <div class="auth-split__inner">
+      <h1 class="auth-split__title">Welcome back</h1>
+      <p class="auth-split__lead">Sign in to your account to continue</p>
+
+      <div class="auth-split__demo">
+        <div class="auth-split__demo-body">
+          <span class="auth-split__demo-label">Demo credentials</span>
+          <p class="auth-split__demo-text">
+            <code>{{ demoEmail }}</code>
+            <code>{{ demoPassword }}</code>
+          </p>
+        </div>
+        <button type="button" class="auth-split__demo-fill" (click)="fillDemo()">
+          Fill →
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="auth-split__field">
+          <label class="auth-split__label" for="login-email">Email address</label>
+          <input
+            id="login-email"
+            class="auth-split__input"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="you@company.com"
+          />
+        </div>
+
+        <div class="auth-split__field">
+          <div class="auth-split__row">
+            <label class="auth-split__label" for="login-password">Password</label>
+            <a
+              class="auth-split__forgot"
+              href="#"
+              (click)="onForgotClick($event)"
+            >
+              Forgot password?
+            </a>
+          </div>
+          <div class="auth-split__input-wrap">
+            <input
+              id="login-password"
+              class="auth-split__input"
+              [type]="passwordVisible ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              class="auth-split__toggle-pw"
+              (click)="passwordVisible = !passwordVisible"
+              [attr.aria-label]="passwordVisible ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="passwordVisible"
+            >
+              <svg *ngIf="!passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg *ngIf="passwordVisible" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p *ngIf="errorMessage" class="auth-split__error" role="alert">
+          {{ errorMessage }}
+        </p>
+
+        <button type="submit" class="auth-split__submit" [disabled]="submitting">
+          {{ submitting ? 'Signing in…' : 'Sign in to CallIQ' }}
+        </button>
+      </form>
+
+      <p class="auth-split__legal">
+        By signing in, you agree to our
+        <a href="#" (click)="$event.preventDefault()">Terms of Service</a>
+        and
+        <a href="#" (click)="$event.preventDefault()">Privacy Policy</a>.
+      </p>
+
+      <p class="auth-split__switch">
+        No account?
+        <a routerLink="/signup">Create one</a>
+      </p>
+    </div>
+  </div>
+</div>

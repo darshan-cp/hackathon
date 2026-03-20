@@ -1,0 +1,378 @@
+<article class="call-detail">
+  <header class="call-detail__hero">
+    <div class="call-detail__hero-main">
+      <h1 class="call-detail__title">
+        <ng-container *ngIf="call as c; else callDetailFallback">{{
+          callTitle(c)
+        }}</ng-container>
+        <ng-template #callDetailFallback>Call detail</ng-template>
+      </h1>
+      <p *ngIf="call" class="call-detail__meta">
+        <span class="call-detail__filename">{{ fileLabel(call) }}</span>
+        <span
+          class="call-detail__chip"
+          [ngClass]="statusChipClass(call.status)"
+          >{{ call.status }}</span
+        >
+      </p>
+    </div>
+    <div
+      *ngIf="analysis"
+      class="call-detail__insight call-detail__insight--score"
+      [class.call-detail__insight--tone-low]="heroQualityTone() === 'low'"
+      [class.call-detail__insight--tone-mid]="heroQualityTone() === 'mid'"
+      [class.call-detail__insight--tone-high]="heroQualityTone() === 'high'"
+    >
+      <span class="call-detail__insight-label">Quality score</span>
+      <span class="call-detail__insight-value">{{ analysis.overall_score | number: '1.1-1' }}</span>
+      <span class="call-detail__insight-caption"
+        >0–10 · sentiment, agent behavior, communication</span
+      >
+    </div>
+  </header>
+
+  <p *ngIf="loadingCall" class="call-detail__status">Loading call…</p>
+  <p *ngIf="errorCall" class="call-detail__error" role="alert">{{ errorCall }}</p>
+
+  <div *ngIf="call && !errorCall" class="call-detail__quick">
+    <span *ngIf="call.mimeType" class="call-detail__quick-item"
+      ><span class="call-detail__quick-label">Type</span> {{ call.mimeType }}</span
+    >
+    <span *ngIf="call.duration != null" class="call-detail__quick-item"
+      ><span class="call-detail__quick-label">Duration</span>
+      {{ call.duration }}s</span
+    >
+    <a
+      *ngIf="call.fileUrl"
+      class="call-detail__quick-link"
+      [href]="call.fileUrl"
+      target="_blank"
+      rel="noopener"
+      >Open recording</a
+    >
+  </div>
+
+  <div
+    *ngIf="call && !loadingCall && call.fileUrl"
+    class="call-detail__audio-host"
+  >
+    <audio
+      #recAudio
+      [src]="recordingAudioSrc(call)"
+      preload="metadata"
+      (loadedmetadata)="onRecordingLoadedMeta($event)"
+      (timeupdate)="onRecordingTimeUpdate($event)"
+      (play)="recordingPlaying = true"
+      (pause)="recordingPlaying = false"
+      (ended)="recordingPlaying = false"
+    ></audio>
+  </div>
+
+  <nav
+    *ngIf="call && !errorCall"
+    class="call-detail__main-tabs"
+    aria-label="Call detail sections"
+  >
+    <button
+      type="button"
+      class="call-detail__main-tab"
+      [class.call-detail__main-tab--active]="mainTab === 'insights'"
+      [attr.aria-selected]="mainTab === 'insights'"
+      (click)="setMainTab('insights')"
+    >
+      AI insights overview
+    </button>
+    <button
+      type="button"
+      class="call-detail__main-tab"
+      [class.call-detail__main-tab--active]="mainTab === 'transcript'"
+      [attr.aria-selected]="mainTab === 'transcript'"
+      (click)="setMainTab('transcript')"
+    >
+      Transcript
+    </button>
+    <button
+      type="button"
+      class="call-detail__main-tab"
+      [class.call-detail__main-tab--active]="mainTab === 'recording'"
+      [attr.aria-selected]="mainTab === 'recording'"
+      (click)="setMainTab('recording')"
+    >
+      Recording
+    </button>
+  </nav>
+
+  <div *ngIf="mainTab === 'transcript'" class="call-detail__transcript-panel">
+    <app-detail-section-card
+      title="Transcript"
+      [accent]="!!call?.transcript || !!(analysis?.transcript_segments?.length)"
+    >
+      <p *ngIf="loadingCall">…</p>
+      <app-transcript-viewer
+        *ngIf="call && !loadingCall"
+        [transcript]="call.transcript || ''"
+        [notes]="analysis?.summary || ''"
+        [agentName]="call.agentName || ''"
+        [customerName]="call.customerName || ''"
+        [durationSeconds]="call.duration"
+        [segments]="analysis?.transcript_segments ?? null"
+        [downloadFileName]="fileLabel(call) + '-transcript.txt'"
+        [seekEnabled]="!!call.fileUrl"
+        (seekToSeconds)="onTranscriptSeek($event)"
+      ></app-transcript-viewer>
+    </app-detail-section-card>
+  </div>
+
+  <div *ngIf="mainTab === 'recording'" class="call-detail__recording-panel">
+    <app-detail-section-card
+      title="Recording"
+      [accent]="!!call?.fileUrl"
+    >
+      <p *ngIf="loadingCall" class="call-detail__muted">…</p>
+      <p
+        *ngIf="call && !loadingCall && !call.fileUrl"
+        class="call-detail__muted"
+      >
+        No audio file is attached to this call.
+      </p>
+      <div
+        *ngIf="call && !loadingCall && call.fileUrl"
+        class="call-detail__recording-player"
+      >
+        <app-recording-waveform
+          [audioUrl]="recordingAudioSrc(call)"
+          [fallbackDurationSec]="call.duration"
+          [mediaDurationSec]="audioDuration"
+          [segments]="analysis?.transcript_segments ?? null"
+          [agentName]="call.agentName || ''"
+          [customerName]="call.customerName || ''"
+          [playheadSec]="audioCurrent"
+          (seekTo)="seekRecordingTo($event)"
+        ></app-recording-waveform>
+        <div class="call-detail__recording-toolbar">
+          <button
+            type="button"
+            class="call-detail__recording-play"
+            [attr.aria-label]="recordingPlaying ? 'Pause' : 'Play'"
+            (click)="toggleRecordingPlayback()"
+          >
+            <span *ngIf="!recordingPlaying" class="call-detail__recording-play-icon" aria-hidden="true"
+              >▶</span
+            >
+            <span *ngIf="recordingPlaying" class="call-detail__recording-play-icon" aria-hidden="true"
+              >⏸</span
+            >
+          </button>
+          <div
+            class="call-detail__scrub"
+            role="presentation"
+            (click)="seekRecordingScrub($event)"
+          >
+            <div
+              class="call-detail__scrub-fill"
+              [style.width.%]="audioProgressPercent"
+            ></div>
+          </div>
+          <span class="call-detail__recording-time" aria-live="polite">
+            {{ formatAudioClock(audioCurrent) }} / {{ formatAudioClock(audioDuration) }}
+          </span>
+        </div>
+        <div class="call-detail__recording-actions">
+          <a
+            class="call-detail__recording-dl"
+            [href]="recordingAudioSrc(call)"
+            download
+            target="_blank"
+            rel="noopener"
+          >
+            Download audio
+          </a>
+        </div>
+      </div>
+    </app-detail-section-card>
+  </div>
+
+  <div *ngIf="mainTab === 'insights'" class="call-detail__grid">
+    <app-detail-section-card
+      title="Summary"
+      [badge]="overallScoreBadge"
+      [badgeTone]="overallBadgeTone()"
+      [accent]="!!analysis?.summary"
+    >
+      <p *ngIf="loadingAnalysis">Loading analysis…</p>
+      <p *ngIf="!loadingAnalysis && errorAnalysis" class="call-detail__muted">{{ errorAnalysis }}</p>
+      <ng-container *ngIf="analysis">
+        <p *ngIf="analysis.summary" class="call-detail__lead">{{ analysis.summary }}</p>
+      </ng-container>
+      <p *ngIf="analysis && !analysis.summary && !errorAnalysis" class="call-detail__muted">No summary.</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card
+      title="Business questionnaire coverage"
+      [badge]="questionnaireCoverageBadge"
+      [badgeTone]="questionnaireCoverageBadgeTone()"
+      [accent]="hasSalesQuestionRows(analysis?.sales_question_rows)"
+    >
+      <p *ngIf="loadingAnalysis">Loading analysis…</p>
+      <ng-container *ngIf="analysis && !loadingAnalysis">
+        <p
+          *ngIf="hasSalesQuestionRows(analysis.sales_question_rows)"
+          class="call-detail__muted call-detail__qlead"
+        >
+          Client sales question library — whether each topic was asked or clearly addressed (Discovery, Qualification, Sales, Objections).
+        </p>
+        <ul
+          *ngIf="hasSalesQuestionRows(analysis.sales_question_rows)"
+          class="call-detail__qlist"
+        >
+          <li
+            *ngFor="let q of analysis.sales_question_rows"
+            class="call-detail__qitem"
+            [class.call-detail__qitem--yes]="q.covered"
+          >
+            <span
+              class="call-detail__qmark"
+              [attr.aria-label]="q.covered ? 'Covered' : 'Not covered'"
+              >{{ q.covered ? '✓' : '—' }}</span
+            >
+            <span class="call-detail__qbody">
+              <span class="call-detail__qid">{{ q.id }}</span>
+              <span class="call-detail__qtext">{{ q.text }}</span>
+              <span *ngIf="q.evidence?.trim()" class="call-detail__qevidence">{{
+                q.evidence
+              }}</span>
+            </span>
+          </li>
+        </ul>
+        <p
+          *ngIf="!hasSalesQuestionRows(analysis.sales_question_rows) && !errorAnalysis"
+          class="call-detail__muted"
+        >
+          No questionnaire rows (empty library or analysis pending).
+        </p>
+      </ng-container>
+      <p *ngIf="!analysis && !loadingAnalysis && errorAnalysis" class="call-detail__muted">{{ errorAnalysis }}</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card
+      title="Sentiment"
+      [badge]="sentimentScoreBadge"
+      [badgeTone]="sentimentBadgeTone()"
+      [accent]="!!analysis && sentimentTone() !== 'neutral'"
+    >
+      <p *ngIf="loadingAnalysis">…</p>
+      <ng-container *ngIf="analysis && !loadingAnalysis">
+        <p
+          class="call-detail__sentiment-label"
+          [class.metric-tone--low]="sentimentSectionTone() === 'low'"
+          [class.metric-tone--mid]="sentimentSectionTone() === 'mid'"
+          [class.metric-tone--high]="sentimentSectionTone() === 'high'"
+        >
+          {{ analysis.sentiment || '—' }}
+        </p>
+        <div
+          class="call-detail__meter"
+          [class.call-detail__meter--tone-low]="sentimentSectionTone() === 'low'"
+          [class.call-detail__meter--tone-mid]="sentimentSectionTone() === 'mid'"
+          [class.call-detail__meter--tone-high]="sentimentSectionTone() === 'high'"
+          [class.call-detail__meter--tone-none]="sentimentSectionTone() === 'none'"
+        >
+          <div
+            class="call-detail__meter-fill"
+            [style.width.%]="sentimentBarPercent"
+          ></div>
+        </div>
+        <p class="call-detail__muted call-detail__meter-caption">
+          Score index ~{{ sentimentBarPercent }}%
+        </p>
+      </ng-container>
+      <p *ngIf="!analysis && !loadingAnalysis && errorAnalysis" class="call-detail__muted">{{ errorAnalysis }}</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card title="Talk time (agent vs customer)">
+      <p *ngIf="loadingAnalysis">…</p>
+      <div *ngIf="analysis && !loadingAnalysis" class="call-detail__talk">
+        <div
+          class="call-detail__talk-card call-detail__talk-card--agent"
+        >
+          <h3 class="call-detail__talk-heading">Agent</h3>
+          <p class="call-detail__talk-value">{{ analysis.agent_talk_time || '—' }}</p>
+        </div>
+        <div
+          class="call-detail__talk-card call-detail__talk-card--customer"
+        >
+          <h3 class="call-detail__talk-heading">Customer</h3>
+          <p class="call-detail__talk-value">{{ analysis.customer_talk_time || '—' }}</p>
+        </div>
+      </div>
+      <p *ngIf="!analysis && !loadingAnalysis" class="call-detail__muted">{{ errorAnalysis || '—' }}</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card title="Behavior analysis">
+      <p *ngIf="loadingAnalysis">…</p>
+      <dl *ngIf="analysis && !loadingAnalysis" class="call-detail__dl">
+        <dt>Communication</dt>
+        <dd>{{ analysis.communication_quality || '—' }}</dd>
+        <dt>Technical knowledge</dt>
+        <dd>{{ analysis.technical_knowledge || '—' }}</dd>
+        <dt>Problem handling</dt>
+        <dd>{{ analysis.problem_handling || '—' }}</dd>
+        <dt>Business questions</dt>
+        <dd>
+          <span class="call-detail__pill" [class.call-detail__pill--yes]="analysis.business_questions_asked">
+            {{ analysis.business_questions_asked ? 'Yes' : 'No' }}
+          </span>
+        </dd>
+        <dt>Follow-up questions</dt>
+        <dd>
+          <span class="call-detail__pill" [class.call-detail__pill--yes]="analysis.follow_up_questions">
+            {{ analysis.follow_up_questions ? 'Yes' : 'No' }}
+          </span>
+        </dd>
+      </dl>
+      <p *ngIf="!analysis && !loadingAnalysis" class="call-detail__muted">{{ errorAnalysis || '—' }}</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card title="Observations">
+      <p *ngIf="loadingAnalysis">…</p>
+      <ng-container *ngIf="analysis && !loadingAnalysis">
+        <h3 class="call-detail__subhead call-detail__subhead--pos">Positive</h3>
+        <ul *ngIf="hasItems(analysis.positive_observations)" class="call-detail__list call-detail__list--pos">
+          <li *ngFor="let item of analysis.positive_observations">{{ item }}</li>
+        </ul>
+        <p *ngIf="!hasItems(analysis.positive_observations)" class="call-detail__muted">None listed.</p>
+
+        <h3 class="call-detail__subhead call-detail__subhead--neg">Negative</h3>
+        <ul *ngIf="hasItems(analysis.negative_observations)" class="call-detail__list call-detail__list--neg">
+          <li *ngFor="let item of analysis.negative_observations">{{ item }}</li>
+        </ul>
+        <p *ngIf="!hasItems(analysis.negative_observations)" class="call-detail__muted">None listed.</p>
+      </ng-container>
+      <p *ngIf="!analysis && !loadingAnalysis" class="call-detail__muted">{{ errorAnalysis || '—' }}</p>
+    </app-detail-section-card>
+
+    <app-detail-section-card title="Action items" [accent]="hasItems(analysis?.action_items)">
+      <p *ngIf="loadingAnalysis">…</p>
+      <ul *ngIf="analysis && hasItems(analysis.action_items)" class="call-detail__list call-detail__list--actions">
+        <li *ngFor="let item of analysis.action_items">{{ item }}</li>
+      </ul>
+      <p *ngIf="analysis && !hasItems(analysis.action_items)" class="call-detail__muted">No action items.</p>
+      <p *ngIf="!analysis && !loadingAnalysis" class="call-detail__muted">{{ errorAnalysis || '—' }}</p>
+    </app-detail-section-card>
+
+  </div>
+
+  <footer class="call-detail__footer">
+    <button
+      type="button"
+      class="call-detail__btn"
+      (click)="id && loadAnalysis(id, true)"
+      [disabled]="loadingAnalysis || !id"
+    >
+      {{ loadingAnalysis ? 'Refreshing…' : 'Refresh analysis' }}
+    </button>
+    <a routerLink="/calls" class="call-detail__link">All calls</a>
+    <a routerLink="/dashboard" class="call-detail__link">Dashboard</a>
+    <a routerLink="/upload" class="call-detail__link">Upload</a>
+  </footer>
+</article>

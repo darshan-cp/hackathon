@@ -1,0 +1,172 @@
+/* CallIQ design tokens — dark / light via ThemeService → data-theme on <html> */
+
+:root[data-theme='dark'] {
+  --color-bg: #0b0d17;
+  --color-bg-elevated: #0f1419;
+  --color-sidebar-bg: #12121e;
+  --color-surface: #151921;
+  --color-surface-hover: #1c2433;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.14);
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-link: #60a5fa;
+  --color-link-hover: #93c5fd;
+  --color-accent: #4d5cf6;
+  --color-accent-hover: #6366f1;
+  --color-accent-soft: rgba(77, 92, 246, 0.22);
+  --color-accent-muted: rgba(77, 92, 246, 0.16);
+  --color-accent-glow: rgba(77, 92, 246, 0.45);
+  --radius-card: 14px;
+  --pad-card: 1.5rem;
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+  --color-success-bg: rgba(16, 185, 129, 0.12);
+  --color-success-fg: #6ee7b7;
+  --color-success-border: rgba(52, 211, 153, 0.35);
+  --color-warn-bg: rgba(245, 158, 11, 0.12);
+  --color-warn-fg: #fcd34d;
+  --color-warn-border: rgba(251, 191, 36, 0.35);
+  --color-error-fg: #f87171;
+  --color-bg-pattern: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  --pattern-size: 32px 32px;
+}
+
+:root[data-theme='light'] {
+  --color-bg: #f1f5f9;
+  --color-bg-elevated: #ffffff;
+  --color-sidebar-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-link: #4d5cf6;
+  --color-link-hover: #4338ca;
+  --color-accent: #4d5cf6;
+  --color-accent-hover: #4338ca;
+  --color-accent-soft: rgba(77, 92, 246, 0.12);
+  --color-accent-muted: rgba(77, 92, 246, 0.1);
+  --color-accent-glow: rgba(77, 92, 246, 0.2);
+  --radius-card: 14px;
+  --pad-card: 1.5rem;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+  --color-success-bg: #ecfdf5;
+  --color-success-fg: #065f46;
+  --color-success-border: #a7f3d0;
+  --color-warn-bg: #fffbeb;
+  --color-warn-fg: #92400e;
+  --color-warn-border: #fde68a;
+  --color-error-fg: #b91c1c;
+  --color-bg-pattern: linear-gradient(#e2e8f0 1px, transparent 1px),
+    linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+  --pattern-size: 32px 32px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+body.shell-nav-lock {
+  overflow: hidden;
+}
+
+code {
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+/* iOS-style dark mode toggle (sidebar + settings) */
+.theme-switch {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.theme-switch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.theme-switch__track {
+  display: block;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: #3f3f46;
+  transition: background 0.22s ease;
+}
+
+.theme-switch--on .theme-switch__track {
+  background: var(--color-accent);
+}
+
+.theme-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.22s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-switch--on .theme-switch__knob {
+  transform: translateX(20px);
+}
+
+.theme-switch__knob-moon {
+  width: 12px;
+  height: 12px;
+  color: var(--color-accent);
+}
+
+.theme-switch:not(.theme-switch--on) .theme-switch__knob-moon {
+  color: #64748b;
+}
+
+:root[data-theme='light'] .theme-switch:not(.theme-switch--on) .theme-switch__track {
+  background: #e2e8f0;
+}
+
+/* Quality / sentiment bands: &lt;4 low, &gt;7.5 high (0–10 or mapped sentiment) */
+.metric-tone--low {
+  color: var(--color-error-fg);
+}
+
+.metric-tone--mid {
+  color: var(--color-warn-fg);
+}
+
+.metric-tone--high {
+  color: var(--color-success-fg);
+}

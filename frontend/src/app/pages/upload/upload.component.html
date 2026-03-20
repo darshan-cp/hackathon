@@ -1,0 +1,217 @@
+<div class="upload-shell">
+  <div
+    class="upload-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="upload-modal-title"
+  >
+    <header class="upload-modal__header">
+      <h1 id="upload-modal-title" class="upload-modal__title">
+        Upload Call Recording
+      </h1>
+      <button
+        type="button"
+        class="upload-modal__close"
+        (click)="close()"
+        aria-label="Close"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="upload-modal__form" novalidate>
+      <div class="upload-modal__body">
+        <label
+          class="upload-modal__drop"
+          [class.upload-modal__drop--active]="dragOver"
+          [class.upload-modal__drop--has-file]="!!selectedFile"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <input
+            #fileInput
+            id="upload-file-input"
+            class="upload-modal__file-input"
+            type="file"
+            accept="audio/*,video/*"
+            (change)="onInputChange($event)"
+          />
+          <span class="upload-modal__drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
+              <circle cx="24" cy="24" r="22" fill="var(--color-accent-muted)" />
+              <path
+                d="M24 14v12m0 0l-4-4m4 4l4-4"
+                stroke="var(--color-accent)"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 28h16a3 3 0 013 3v1H13v-1a3 3 0 013-3z"
+                fill="var(--color-accent)"
+                opacity="0.95"
+              />
+            </svg>
+          </span>
+          <span class="upload-modal__drop-title">Click to upload or drag and drop</span>
+          <span class="upload-modal__drop-hint">
+            Audio or video · up to {{ maxFileBytes / (1024 * 1024) }} MB
+          </span>
+          <span *ngIf="selectedFile as f" class="upload-modal__file-pill">
+            {{ f.name }}
+          </span>
+        </label>
+
+        <p *ngIf="fileError" class="upload-modal__field-error" role="alert">
+          {{ fileError }}
+        </p>
+
+        <div class="upload-modal__row">
+          <label class="upload-modal__field">
+            <span class="upload-modal__label">Agent name (optional)</span>
+            <input
+              type="text"
+              formControlName="agentName"
+              class="upload-modal__input"
+              placeholder="Leave blank to infer from recording"
+              autocomplete="off"
+            />
+          </label>
+          <label class="upload-modal__field">
+            <span class="upload-modal__label">Customer name (optional)</span>
+            <input
+              type="text"
+              formControlName="customerName"
+              class="upload-modal__input"
+              placeholder="Leave blank to infer from recording"
+              autocomplete="off"
+            />
+          </label>
+        </div>
+        <p class="upload-modal__hint">
+          If you skip names, we try to pick them up from the transcript after the file is transcribed.
+        </p>
+
+        <details class="upload-modal__advanced">
+          <summary class="upload-modal__advanced-summary">Optional fields</summary>
+          <div class="upload-modal__advanced-body">
+            <label class="upload-modal__field upload-modal__field--full">
+              <span class="upload-modal__label">Duration (seconds)</span>
+              <input
+                type="number"
+                formControlName="duration"
+                class="upload-modal__input"
+                min="0"
+                step="1"
+                placeholder="Leave empty to detect automatically"
+              />
+            </label>
+            <p
+              *ngIf="form.get('duration')?.invalid && form.get('duration')?.touched"
+              class="upload-modal__field-error"
+              role="alert"
+            >
+              Enter a non-negative number or leave empty.
+            </p>
+            <label class="upload-modal__field upload-modal__field--full">
+              <span class="upload-modal__label">Transcript hint</span>
+              <textarea
+                formControlName="transcript"
+                class="upload-modal__textarea"
+                rows="2"
+                placeholder="Optional notes passed with the upload"
+              ></textarea>
+            </label>
+          </div>
+        </details>
+
+        <div *ngIf="phase === 'uploading'" class="upload-modal__status" aria-live="polite">
+          <div class="upload-modal__progress-row">
+            <span>Uploading…</span>
+            <span class="upload-modal__progress-pct">{{ uploadProgress }}%</span>
+          </div>
+          <div class="upload-modal__progress-bar">
+            <div
+              class="upload-modal__progress-fill"
+              [style.width.%]="uploadProgress"
+            ></div>
+          </div>
+        </div>
+
+        <div
+          *ngIf="phase === 'uploaded' || phase === 'processing' || phase === 'terminal'"
+          class="upload-modal__status upload-modal__status--ok"
+          aria-live="polite"
+        >
+          <p class="upload-modal__status-title">Upload received</p>
+          <div *ngIf="call as c" class="upload-modal__call-meta">
+            <p>
+              Status: <strong>{{ c.status }}</strong>
+              <span *ngIf="phase === 'processing'"> — analyzing…</span>
+            </p>
+            <p
+              *ngIf="c.agentName || c.customerName || uploadFileLabel(c)"
+              class="upload-modal__participants"
+            >
+              <ng-container *ngIf="c.agentName || c.customerName">
+                <span *ngIf="c.agentName">{{ c.agentName }}</span>
+                <span *ngIf="c.agentName && c.customerName"> · </span>
+                <span *ngIf="c.customerName">{{ c.customerName }}</span>
+              </ng-container>
+              <ng-container *ngIf="!c.agentName && !c.customerName">
+                {{ uploadFileLabel(c) }}
+              </ng-container>
+            </p>
+          </div>
+          <div class="upload-modal__status-actions">
+            <button type="button" class="upload-modal__btn-secondary" (click)="goToDetail()">
+              View call
+            </button>
+            <button type="button" class="upload-modal__btn-secondary" (click)="reset()">
+              Upload another
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="phase === 'error'" class="upload-modal__status upload-modal__status--err" role="alert">
+          <p class="upload-modal__status-title">Something went wrong</p>
+          <p>{{ apiError }}</p>
+          <button type="button" class="upload-modal__btn-secondary" (click)="reset()">
+            Try again
+          </button>
+        </div>
+
+        <p *ngIf="apiError && phase !== 'error'" class="upload-modal__field-error" role="status">
+          {{ apiError }}
+        </p>
+      </div>
+
+      <footer class="upload-modal__footer">
+        <button type="button" class="upload-modal__cancel" (click)="close()">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="upload-modal__submit"
+          [disabled]="
+            phase === 'uploading' ||
+            phase === 'processing' ||
+            !selectedFile ||
+            form.invalid
+          "
+        >
+          {{
+            phase === 'uploading'
+              ? 'Uploading…'
+              : phase === 'processing'
+              ? 'Processing…'
+              : 'Upload & Analyze'
+          }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>

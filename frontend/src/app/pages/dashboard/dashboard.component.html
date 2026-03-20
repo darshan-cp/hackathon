@@ -1,0 +1,153 @@
+<article class="dashboard">
+  <header class="dashboard__header">
+    <div>
+      <h1 class="dashboard__title">Dashboard</h1>
+      <p class="dashboard__subtitle">
+        Call volume, AI scores, and trends
+        <span *ngIf="charts?.period" class="dashboard__period">
+          · last {{ charts?.period?.days }} days (charts)
+        </span>
+      </p>
+    </div>
+    <div class="dashboard__actions">
+      <button
+        type="button"
+        class="dashboard__btn"
+        (click)="refreshAll()"
+        [disabled]="loadingAny"
+      >
+        Refresh all
+      </button>
+      <a routerLink="/upload" class="dashboard__link">Upload</a>
+    </div>
+  </header>
+
+  <p *ngIf="errorHealth" class="dashboard__banner dashboard__banner--warn" role="status">
+    API: {{ errorHealth }}
+    <button type="button" (click)="loadHealth()">Retry</button>
+  </p>
+  <p *ngIf="health && !errorHealth" class="dashboard__banner dashboard__banner--ok" role="status">
+    API {{ health.service }} — {{ health.status }} ({{ health.timestamp }})
+  </p>
+
+  <section class="dashboard__section" aria-labelledby="metrics-heading">
+    <h2 id="metrics-heading" class="dashboard__section-title">Overview</h2>
+    <p class="dashboard__section-lead">
+      Monitor your team&apos;s sales call intelligence metrics
+    </p>
+    <p *ngIf="errorMetrics" class="dashboard__error">{{ errorMetrics }}</p>
+    <div class="dashboard__metrics">
+      <app-metric-card
+        title="Total calls"
+        [value]="metrics?.total_calls ?? null"
+        [loading]="loadingMetrics"
+        [decimals]="0"
+      ></app-metric-card>
+      <app-metric-card
+        title="Avg score"
+        [value]="metrics?.avg_call_score ?? null"
+        [loading]="loadingMetrics"
+        [decimals]="1"
+        [tone]="avgScoreCardTone"
+        hint="0–10 · sentiment, agent behavior, communication"
+      ></app-metric-card>
+      <app-metric-card
+        title="Avg sentiment"
+        [value]="metrics?.avg_sentiment ?? null"
+        [loading]="loadingMetrics"
+        [decimals]="2"
+        [tone]="avgSentimentCardTone"
+        hint="0–1 scale"
+      ></app-metric-card>
+      <app-metric-card
+        title="Avg duration"
+        [value]="metrics?.avg_duration_seconds ?? null"
+        [loading]="loadingMetrics"
+        [decimals]="1"
+        hint="seconds · calls with duration recorded"
+      ></app-metric-card>
+    </div>
+  </section>
+
+  <section class="dashboard__section dashboard__section--charts" aria-labelledby="charts-heading">
+    <h2 id="charts-heading" class="dashboard__section-title">Charts</h2>
+    <p class="dashboard__section-lead">Score trend and sentiment distribution</p>
+    <p *ngIf="errorCharts" class="dashboard__error">{{ errorCharts }}</p>
+    <div class="dashboard__charts">
+      <app-score-trend-chart
+        [points]="charts?.call_score_trend ?? null"
+        [loading]="loadingCharts"
+      ></app-score-trend-chart>
+      <app-sentiment-chart
+        [buckets]="charts?.sentiment_distribution ?? null"
+        [loading]="loadingCharts"
+      ></app-sentiment-chart>
+    </div>
+  </section>
+
+  <section class="dashboard__section" aria-labelledby="recent-heading">
+    <div class="dashboard__recent-head">
+      <div>
+        <h2 id="recent-heading" class="dashboard__section-title">Recent calls</h2>
+        <p class="dashboard__section-lead dashboard__section-lead--tight">
+          Latest uploads and analyses
+        </p>
+      </div>
+      <a routerLink="/calls" class="dashboard__link">View all</a>
+    </div>
+    <p *ngIf="errorRecentCalls" class="dashboard__error">{{ errorRecentCalls }}</p>
+    <p *ngIf="loadingRecentCalls && !recentCalls.length" class="dashboard__muted" role="status">
+      Loading recent calls…
+    </p>
+    <p
+      *ngIf="!loadingRecentCalls && !recentCalls.length && !errorRecentCalls"
+      class="dashboard__muted"
+    >
+      No calls yet. Upload a recording from the sidebar to see it here.
+    </p>
+    <div *ngIf="recentCalls.length" class="dashboard__recent-wrap">
+      <table class="dashboard__recent-table">
+        <thead>
+          <tr>
+            <th scope="col">Call</th>
+            <th scope="col">Date</th>
+            <th scope="col">Duration</th>
+            <th scope="col">Score</th>
+            <th scope="col" class="dashboard__recent-col-action"> </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of recentCalls">
+            <td>
+              <div class="dashboard__recent-title">{{ callTitle(c) }}</div>
+              <div *ngIf="showSecondaryFileLine(c)" class="dashboard__recent-file">{{ fileLabel(c) }}</div>
+            </td>
+            <td class="dashboard__recent-nowrap">{{ c.createdAt | date : 'medium' }}</td>
+            <td class="dashboard__recent-nowrap">{{ formatDurationCell(c) }}</td>
+            <td class="dashboard__recent-nowrap">
+              <span *ngIf="scoreLabel(c) === '—'" class="dashboard__recent-empty">—</span>
+              <span
+                *ngIf="scoreLabel(c) !== '—'"
+                class="dashboard__recent-score"
+                [class.dashboard__recent-score--low]="scoreTone(c) === 'low'"
+                [class.dashboard__recent-score--mid]="scoreTone(c) === 'mid'"
+                [class.dashboard__recent-score--high]="scoreTone(c) === 'high'"
+                >{{ scoreLabel(c) }}</span
+              >
+            </td>
+            <td class="dashboard__recent-col-action">
+              <a [routerLink]="['/calls', c.id]" class="dashboard__recent-view">Open</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dashboard__section">
+    <app-keyword-list
+      [items]="metrics?.top_keywords ?? null"
+      [loading]="loadingMetrics"
+    ></app-keyword-list>
+  </section>
+</article>

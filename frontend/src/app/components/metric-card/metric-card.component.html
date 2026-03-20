@@ -1,0 +1,14 @@
+<article class="metric-card">
+  <h3 class="metric-card__title">{{ title }}</h3>
+  <p class="metric-card__value" *ngIf="loading" aria-busy="true">Loading…</p>
+  <p
+    class="metric-card__value"
+    *ngIf="!loading"
+    [class.metric-tone--low]="tone === 'low'"
+    [class.metric-tone--mid]="tone === 'mid'"
+    [class.metric-tone--high]="tone === 'high'"
+  >
+    {{ displayValue }}
+  </p>
+  <p class="metric-card__hint" *ngIf="hint">{{ hint }}</p>
+</article>
